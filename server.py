@@ -1348,7 +1348,14 @@ def main():
             PASSWORD.set(generated)
             source = "generated for this run"
 
-    httpd = Server((args.host, args.port), Handler)
+    try:
+        httpd = Server((args.host, args.port), Handler)
+    except OSError as e:
+        if getattr(e, "winerror", None) == 10048 or e.errno in (48, 98):
+            print("Port %d is already in use. Close the other program, or choose another port: --port %d" % (args.port, args.port + 105))
+        else:
+            print("Cannot listen on %s:%d: %s" % (args.host, args.port, e.strerror or e))
+        return 1
     if CONFIG["tls"]:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
